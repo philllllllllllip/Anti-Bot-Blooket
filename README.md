@@ -8,7 +8,12 @@
 
 </div>
 
-## Install
+## Paste into a running game
+
+1. On the host tab, open the console (`Cmd+Option+J` on Mac, `Ctrl+Shift+J` on Windows). Don't reload.
+2. Copy all of [`console.js`](console.js), paste it and press Enter. If Chrome blocks the paste, type `allow pasting` first.
+
+## Install as a userscript
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/). In Chrome, you may also need to turn on **Allow User Scripts** in the extension's settings.
 2. Create a new script, paste in [`blooket-antibot.user.js`](blooket-antibot.user.js) and save.
@@ -16,9 +21,14 @@
 
 ## How it works
 
-When 3 or more players have look-alike names, such as `flood1`, `flood2` and `flood3`, they're all kicked.
+Players count as bots when 3 or more have look-alike names, such as `flood1`, `flood2` and `flood3`.
 
-Bots with unrelated names aren't caught, and real players with matching names are kicked too.
+| When | What happens |
+|---|---|
+| Lobby | Bots are kicked |
+| Mid-game | Bots are hidden from your screen. They stay in the game |
+
+Bots with unrelated names aren't caught, and real players with matching names are treated as bots.
 
 ## License
 
