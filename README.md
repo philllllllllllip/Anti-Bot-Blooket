@@ -21,14 +21,9 @@
 
 ## How it works
 
-Players count as bots when 3 or more have look-alike names, such as `flood1`, `flood2` and `flood3`.
+When 3 or more players have look-alike names, such as `flood1`, `flood2` and `flood3`, they're kicked, both in the lobby and mid-game.
 
-| When | What happens |
-|---|---|
-| Lobby | Bots are kicked |
-| Mid-game | Bots are hidden from your screen. They stay in the game |
-
-Bots with unrelated names aren't caught, and real players with matching names are treated as bots.
+Bots with unrelated names aren't caught, and real players with matching names are kicked too.
 
 ## License
 

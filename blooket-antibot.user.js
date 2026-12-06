@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blooket Anti-Bot
 // @namespace    lemonwop
-// @version      1.1.0
+// @version      1.2.0
 // @author       lemonwop
 // @description  Kicks bot floods from the Blooket lobby you are hosting.
 // @license      MIT
@@ -12,10 +12,12 @@
 (function () {
   'use strict';
 
-  if (window.antiBot) return;
-  window.antiBot = true;
+  clearInterval(window.antiBotTimer);
 
   const bots = new Set();
+  const sent = new Map();
+  let room;
+
   const baseName = (name) => name.toLowerCase().replace(/[^\p{L}]/gu, '');
 
   const style = document.createElement('style');
@@ -31,41 +33,55 @@
   `;
   document.head.appendChild(style);
 
-  function findRow(el) {
-    for (let node = el, depth = 0; node.parentElement && depth < 6; node = node.parentElement, depth++) {
-      const twins = [...node.parentElement.children].filter((child) => child.className === node.className);
-      if (node.className && twins.length >= 3 && node.querySelector('img')) return node;
+  function findRoom() {
+    const seen = new Set();
+    const fibers = new Set();
+    let found;
+
+    const look = (value, depth) => {
+      if (found || !value || typeof value !== 'object' || depth > 4 || value instanceof Node || seen.has(value)) return;
+      seen.add(value);
+      try {
+        if (typeof value.send === 'function' && value.state?.players) found = value;
+        else Object.values(value).forEach((child) => look(child, depth + 1));
+      } catch {}
+    };
+
+    for (const el of document.querySelectorAll('*')) {
+      const key = Object.keys(el).find((k) => k.startsWith('__reactFiber'));
+      for (let fiber = key && el[key]; fiber && !found && !fibers.has(fiber); fiber = fiber.return) {
+        fibers.add(fiber);
+        look(fiber.memoizedProps, 0);
+        for (let hook = fiber.memoizedState, i = 0; hook && i < 40; hook = hook.next, i++) look(hook.memoizedState, 0);
+      }
+      if (found) break;
     }
+    return found;
   }
 
   function scan() {
-    const lobby = document.querySelector('[class*="_playerArrayContainer_"]');
+    if (room?.connection?.isOpen !== true) room = findRoom();
+    if (!room || room.state.host?.sessionId !== room.sessionId) return;
 
-    const players = [...(lobby || document.body).querySelectorAll('*')]
-      .filter((el) => !el.children.length && !el.matches('script, style'))
-      .map((el) => ({ el, name: el.textContent.trim() }))
-      .filter(({ name }) => name && name.length <= 15);
+    const players = Array.from(room.state.players.values()).filter((p) => p.sessionId && !p.isKicked);
 
-    const groups = new Map();
+    const counts = new Map();
     for (const { name } of players) {
       const base = baseName(name);
-      if (base.length < 3) continue;
-      if (!groups.has(base)) groups.set(base, new Set());
-      groups.get(base).add(name);
-      if (groups.get(base).size >= 3) bots.add(base);
+      counts.set(base, (counts.get(base) || 0) + 1);
+      if (base.length >= 3 && counts.get(base) >= 3) bots.add(base);
     }
 
-    for (const { el, name } of players) {
-      if (!bots.has(baseName(name))) continue;
-      if (lobby) {
-        el.click();
-      } else {
-        const row = findRow(el);
-        if (row) row.style.display = 'none';
-      }
-    }
+    players
+      .filter((p) => bots.has(baseName(p.name)) && Date.now() - (sent.get(p.userID) || 0) > 3000)
+      .slice(0, 5)
+      .forEach((p) => {
+        sent.set(p.userID, Date.now());
+        room.send('hostKickPlayer', { userID: p.userID });
+        console.log('kicking ' + p.name);
+      });
   }
 
   console.log('%cBlooket Anti-Bot v1%c by lemonwop on Discord', 'font-weight:bold', 'color:gray');
-  setInterval(scan, 300);
+  window.antiBotTimer = setInterval(scan, 250);
 })();
