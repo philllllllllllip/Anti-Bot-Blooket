@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blooket Anti-Bot
 // @namespace    lemonwop
-// @version      1.2.0
+// @version      1.3.0
 // @author       lemonwop
 // @description  Kicks bot floods from the Blooket lobby you are hosting.
 // @license      MIT
@@ -14,8 +14,11 @@
 
   clearInterval(window.antiBotTimer);
 
+  const ZERO_SCORE_MS = 20000;
+
   const bots = new Set();
   const sent = new Map();
+  const zeroSince = new Map();
   let room;
 
   const baseName = (name) => name.toLowerCase().replace(/[^\p{L}]/gu, '');
@@ -69,11 +72,20 @@
     for (const { name } of players) {
       const base = baseName(name);
       counts.set(base, (counts.get(base) || 0) + 1);
-      if (base.length >= 3 && counts.get(base) >= 3) bots.add(base);
+      if (base.length >= 2 && counts.get(base) >= 3) bots.add(base);
+    }
+
+    const now = Date.now();
+    const inLobby = !!document.querySelector('[class*="_playerArrayContainer_"]');
+    const idle = new Set();
+    for (const p of players) {
+      if (inLobby || p.score !== 0) zeroSince.delete(p.userID);
+      else if (!zeroSince.has(p.userID)) zeroSince.set(p.userID, now);
+      else if (now - zeroSince.get(p.userID) >= ZERO_SCORE_MS) idle.add(p.userID);
     }
 
     players
-      .filter((p) => bots.has(baseName(p.name)) && Date.now() - (sent.get(p.userID) || 0) > 3000)
+      .filter((p) => (bots.has(baseName(p.name)) || idle.has(p.userID)) && now - (sent.get(p.userID) || 0) > 3000)
       .slice(0, 5)
       .forEach((p) => {
         sent.set(p.userID, Date.now());

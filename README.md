@@ -23,6 +23,8 @@
 
 When 3 or more players have look-alike names, such as `flood1`, `flood2` and `flood3`, they're kicked, both in the lobby and mid-game.
 
+In a running game, anyone whose score stays at 0 for 20 seconds is kicked too.
+
 Bots with unrelated names aren't caught, and real players with matching names are kicked too.
 
 ## License
